@@ -1,6 +1,7 @@
 package net.x7bbbbbbb.world_icon_updater.mixin;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -37,12 +38,17 @@ public class MinecraftMixin {
 
         if (this.singleplayerServer != null && client.level != null && client.gameRenderer.mainRenderTarget() != null) {
             this.singleplayerServer.getWorldScreenshotFile().ifPresent(path -> {
-                //client.gameRenderer.setRenderHand(false);
+
+                boolean isHudHidden = client.gui.hud.isHidden();
+
+                if (!isHudHidden) client.gui.hud.toggle();
                 client.gameRenderer.setRenderBlockOutline(false);
 
+                client.gameRenderer.update(DeltaTracker.ZERO);
+                client.gameRenderer.extract(DeltaTracker.ZERO, true);
                 client.gameRenderer.renderLevel();
 
-                //client.gameRenderer.setRenderHand(true)
+                if (!isHudHidden) client.gui.hud.toggle();
                 client.gameRenderer.setRenderBlockOutline(true);
 
                 Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), nativeImage -> {
@@ -53,11 +59,11 @@ public class MinecraftMixin {
                         int startY = 0;
 
                         if (width > height) {
-                                startX = (width - height) / 2;
+                            startX = (width - height) / 2;
                             width = height;
-                             } else {
+                        } else {
                             startY = (height - width) / 2;
-                               height = width;
+                            height = width;
                         }
 
                         try (NativeImage croppedImage = new NativeImage(64, 64, false)) {
