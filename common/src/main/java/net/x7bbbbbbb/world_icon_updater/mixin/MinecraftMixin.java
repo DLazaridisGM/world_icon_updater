@@ -37,37 +37,38 @@ public class MinecraftMixin {
 
         if (this.singleplayerServer != null && client.level != null && client.gameRenderer.mainRenderTarget() != null) {
             this.singleplayerServer.getWorldScreenshotFile().ifPresent(path -> {
-                client.gameRenderer.setRenderHand(false);
+                //client.gameRenderer.setRenderHand(false);
                 client.gameRenderer.setRenderBlockOutline(false);
 
                 client.gameRenderer.renderLevel();
 
-                client.gameRenderer.setRenderHand(true);
+                //client.gameRenderer.setRenderHand(true)
                 client.gameRenderer.setRenderBlockOutline(true);
 
-                NativeImage nativeImage = Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget());
-                Util.ioPool().execute(() -> {
-                    int width = nativeImage.getWidth();
-                    int height = nativeImage.getHeight();
-                    int startX = 0;
-                    int startY = 0;
+                Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), nativeImage -> {
+                    Util.ioPool().execute(() -> {
+                        int width = nativeImage.getWidth();
+                        int height = nativeImage.getHeight();
+                        int startX = 0;
+                        int startY = 0;
 
-                    if (width > height) {
-                        startX = (width - height) / 2;
-                        width = height;
-                    } else {
-                        startY = (height - width) / 2;
-                        height = width;
-                    }
+                        if (width > height) {
+                                startX = (width - height) / 2;
+                            width = height;
+                             } else {
+                            startY = (height - width) / 2;
+                               height = width;
+                        }
 
-                    try (NativeImage croppedImage = new NativeImage(64, 64, false)) {
-                        nativeImage.resizeSubRectTo(startX, startY, width, height, croppedImage);
-                        croppedImage.writeToFile(path);
-                    } catch (IOException e) {
-                        LOGGER.warn("Couldn't save world icon on close", e);
-                    } finally {
-                        nativeImage.close();
-                    }
+                        try (NativeImage croppedImage = new NativeImage(64, 64, false)) {
+                            nativeImage.resizeSubRectTo(startX, startY, width, height, croppedImage);
+                            croppedImage.writeToFile(path);
+                        } catch (IOException e) {
+                            LOGGER.warn("Couldn't save world icon on close", e);
+                        } finally {
+                            nativeImage.close();
+                        }
+                    });
                 });
             });
         }
