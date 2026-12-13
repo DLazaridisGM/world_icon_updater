@@ -2,7 +2,6 @@ package net.x7bbbbbbb.world_icon_updater.mixin;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.util.Util;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
@@ -27,13 +26,8 @@ public class MinecraftMixin {
     @Shadow
     private IntegratedServer singleplayerServer;
 
-    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", at = @At("HEAD"), require = 0)
-    private void onDisconnectWithTransfer(Screen disconnectionScreen, boolean transferring, CallbackInfo ci) {
-        world_icon_updater$saveWorldIconOnClose();
-    }
-
-    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("HEAD"), require = 0)
-    private void onDisconnect(Screen disconnectionScreen, CallbackInfo ci) {
+    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", at = @At("HEAD"))
+    private void onDisconnect(Screen screen, boolean keepResourcePacks, CallbackInfo ci) {
         world_icon_updater$saveWorldIconOnClose();
     }
 
@@ -41,7 +35,7 @@ public class MinecraftMixin {
     private void world_icon_updater$saveWorldIconOnClose() {
         Minecraft client = (Minecraft) (Object) this;
 
-        if (this.singleplayerServer != null && client.level != null && client.getMainRenderTarget() != null) {
+        if (this.singleplayerServer != null && client.level != null && client.gameRenderer.mainRenderTarget() != null) {
             this.singleplayerServer.getWorldScreenshotFile().ifPresent(path -> {
                 client.gameRenderer.setRenderHand(false);
                 client.gameRenderer.setRenderBlockOutline(false);
@@ -51,7 +45,7 @@ public class MinecraftMixin {
                 client.gameRenderer.setRenderHand(true);
                 client.gameRenderer.setRenderBlockOutline(true);
 
-                NativeImage nativeImage = Screenshot.takeScreenshot(client.getMainRenderTarget());
+                NativeImage nativeImage = Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget());
                 Util.ioPool().execute(() -> {
                     int width = nativeImage.getWidth();
                     int height = nativeImage.getHeight();
